@@ -26,9 +26,16 @@ RESCUE = (
 )
 
 # Fail fast instead of writing an entry the gate would refuse: the sealed
-# scorer only accepts 1-280 UTF-8 characters, not only whitespace.
+# scorer only accepts 1-280 UTF-8 characters, not only whitespace, and the
+# judge brief wants exactly three steps. Check all three properties here
+# so a bad edit can never ship a gate-invalid file.
 if not 1 <= len(RESCUE) <= 280 or not RESCUE.strip():
     raise SystemExit(f"entry text must be 1-280 characters, got {len(RESCUE)}")
+if RESCUE.encode("utf-8").decode("utf-8") != RESCUE:
+    raise SystemExit("entry text is not valid UTF-8")
+steps = [line for line in RESCUE.splitlines() if line[:2] in ("1.", "2.", "3.")]
+if len(steps) != 3 or [s[0] for s in steps] != ["1", "2", "3"]:
+    raise SystemExit(f"entry text must hold exactly three numbered steps, got {len(steps)}")
 
 out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
 os.makedirs(out_dir, exist_ok=True)
